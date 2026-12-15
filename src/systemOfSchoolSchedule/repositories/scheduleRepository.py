@@ -237,7 +237,7 @@ def createStandardScheduleLesson(dayOfWeek:int, lessonNumber:int, className:str,
     with Session.begin() as session:
         validation, msg =validateStandardSchedule(dayOfWeek,lessonNumber,className,teacherName,subjectName)
         if not validation:
-            print(f"[bold red]Ошибка валидации:[/bold red] {msg}")
+            return f"[bold red]Ошибка валидации:[/bold red] {msg}"
         else:
             lessonExists = session.query(StandardSchedule).filter(StandardSchedule.classId == getIdClassByName(className),
                                                                   StandardSchedule.dayOfWeek == dayOfWeek,
