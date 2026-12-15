@@ -26,10 +26,10 @@ class ChangeSchedule(Base):
                                          sa.ForeignKey("schoolClasses.classId"),
                                          nullable=False)
 
-    teacherId: Mapped[int] = mapped_column("teacherId",
+    teacherId: Mapped[int | None] = mapped_column("teacherId",
                                            sa.ForeignKey("users.userId"),
                                            nullable=True)
-    subjectId: Mapped[int] = mapped_column("subjectId",
+    subjectId: Mapped[int | None] = mapped_column("subjectId",
                                            sa.ForeignKey("subjects.subjectId"),
                                            nullable=True)
 
