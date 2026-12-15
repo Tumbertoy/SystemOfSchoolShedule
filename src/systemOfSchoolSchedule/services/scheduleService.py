@@ -17,7 +17,7 @@ def interactiveScheduleViewerForTeacher(teacherId: int):
     currentMonday = today - datetime.timedelta(days=today.weekday())
 
     # инструкция
-    console.print("\n[dim]Управление: [<-] Прошлая неделя | [->] Следующая неделя | [q] Выход[/dim]\n")
+    console.print("\n[dim]Управление: [-] Прошлая неделя | [enter] Следующая неделя | [q] Выход[/dim]\n")
 
     with Live(auto_refresh=False, screen=True) as live:
         while True:
@@ -77,7 +77,7 @@ def interactiveScheduleViewer(classId: int):
     currentMonday = today - datetime.timedelta(days=today.weekday())
 
     #инструкция
-    console.print("\n[dim]Управление: [<-] Прошлая неделя | [->] Следующая неделя | [q] Выход[/dim]\n")
+    console.print("\n[dim]Управление: [-] Прошлая неделя | [enter] Следующая неделя | [q] Выход[/dim]\n")
 
     with Live(auto_refresh=False) as live:
         while True:
