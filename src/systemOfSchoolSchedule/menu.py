@@ -1,3 +1,4 @@
+from services.authService import hashPassword
 from src.systemOfSchoolSchedule.services.scheduleService import interactiveScheduleViewer, interactiveScheduleViewerForTeacher
 from src.systemOfSchoolSchedule.repositories.schoolClassRepository import getIdClassByName, createClass, deleteClass
 from src.systemOfSchoolSchedule.repositories.userRepostiory import getIdUserByName, createUser, deleteUserById, getUserClassIdById
@@ -70,7 +71,7 @@ def adminMenu(user):
                 print("Нет такой роли")
                 continue
 
-            userTest = createUser(login, passwordHash, fullName, classId, roleName)
+            userTest = createUser(login, hashPassword(passwordHash), fullName, classId, roleName)
 
             if not userTest:
                 print("Этот пользователь не может быть классным руководителем этого класса")

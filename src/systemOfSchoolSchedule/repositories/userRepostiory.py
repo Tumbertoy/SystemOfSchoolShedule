@@ -21,10 +21,10 @@ def createUser(login, passwordHash, fullname, classId, roleName):
             print(f"Пользователь {userExists.login} уже существует")
             return userExists
 
-        hashedPassword = hashPassword(passwordHash)
+
         user = User(
             login=login,
-            passwordHash=hashedPassword,
+            passwordHash=passwordHash,
             fullName=fullname,
             classId=classId
         )
