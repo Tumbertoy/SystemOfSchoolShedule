@@ -58,7 +58,7 @@ def interactiveScheduleViewerForTeacher(teacherId: int):
                             dateStr if idx == 0 else "",
                             str(lesson[0]),  # LessonNumber
                             str(lesson[1]),  # subject
-                            getNameById(lesson[2])  # classId
+                            getNameClassById(lesson[2])  #classId
                         )
             console.print(table)
             key = input()
