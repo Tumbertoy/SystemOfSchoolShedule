@@ -129,7 +129,7 @@ def adminMenu(user):
 
 
         elif choice == "7": #изменение расписания единоразово
-            changeDate = input("Введите вашу дату в формате YYYY-MM-DD: ")
+            changeDate = input("Введите вашу дату в формате YYYY.MM.DD: ")
             lessonNumber = int(input("Введите номер урока, который надо заменить"))
             className = input("Введите класс, у которого должна быть замена")
             teacherName= input("Введите ФИО преподавателя: ")
