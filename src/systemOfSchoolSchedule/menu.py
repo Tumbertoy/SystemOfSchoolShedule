@@ -132,9 +132,13 @@ def adminMenu(user):
             changeDate = input("Введите вашу дату в формате YYYY.MM.DD: ")
             lessonNumber = int(input("Введите номер урока, который надо заменить"))
             className = input("Введите класс, у которого должна быть замена")
-            teacherName= input("Введите ФИО преподавателя: ")
-            subjectName = input("Введите название предмета:")
             changeType = int(input("Введи тип изменения [0,1,2]"))
+            if changeType not in [1,2]:
+                teacherName = None
+                subjectName = None
+            else:
+                teacherName = input("Введите ФИО преподавателя: ")
+                subjectName = input("Введите название предмета:")
 
             createChangeInSchedule(changeDate, lessonNumber, className, teacherName, subjectName, changeType)
             changeDate = None

@@ -28,10 +28,10 @@ class ChangeSchedule(Base):
 
     teacherId: Mapped[int] = mapped_column("teacherId",
                                            sa.ForeignKey("users.userId"),
-                                           nullable=False)
+                                           nullable=True)
     subjectId: Mapped[int] = mapped_column("subjectId",
                                            sa.ForeignKey("subjects.subjectId"),
-                                           nullable=False)
+                                           nullable=True)
 
     changeType: Mapped[int] = mapped_column("changeType",
                                              sa.Integer,
