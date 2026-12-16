@@ -70,7 +70,7 @@ def validateChangeInput(changeDate: str, lessonNumber:int, className:str, teache
                     ChangeSchedule.changeDate == parsedDate,
                     ChangeSchedule.lessonNumber == lessonNumber,
                     ChangeSchedule.classId == getIdClassByName(className),
-                    ChangeSchedule.chngeType == 0
+                    ChangeSchedule.changeType == 0
                 ).first()
 
                 if not isStandardLessonCancelled:
@@ -107,98 +107,62 @@ def createChangeInSchedule(changeDate: str, lessonNumber:int, className:str, tea
 
 
 
-def getScheduleForClass(classId:int, startOfWeekDate) -> dict:
+def _weekly_schedule(start, *, class_id=None, teacher_id=None):
+    """Сначала строим расписание по классам, затем отбираем уроки учителя."""
+    end = start + datetime.timedelta(days=6)
+    week = {day: [] for day in range(7)}
     with Session() as session:
+        standard = session.query(StandardSchedule)
+        changes = session.query(ChangeSchedule).filter(
+            ChangeSchedule.changeDate.between(start, end)
+        )
+        if class_id is not None:
+            standard = standard.filter_by(classId=class_id)
+            changes = changes.filter_by(classId=class_id)
+        else:
+            # Включаем как постоянные классы, так и разовые назначения.
+            classes = standard.filter_by(teacherId=teacher_id).with_entities(
+                StandardSchedule.classId
+            ).union(changes.filter_by(teacherId=teacher_id).with_entities(
+                ChangeSchedule.classId
+            ))
+            standard = standard.filter(StandardSchedule.classId.in_(classes))
+            changes = changes.filter(ChangeSchedule.classId.in_(classes))
 
-        #Стандартное расписание
-        schedules = session.query(StandardSchedule).filter(StandardSchedule.classId == classId).order_by(
-            StandardSchedule.dayOfWeek.asc(),
-            StandardSchedule.lessonNumber.asc()).all()
+        subjects = dict(session.query(Subject.subjectId, Subject.subjectName).all())
+        slots = {
+            (row.dayOfWeek, row.lessonNumber, row.classId):
+                (row.teacherId, subjects[row.subjectId], subjects[row.subjectId])
+            for row in standard
+        }
+        for change in changes.order_by(ChangeSchedule.changeScheduleId):
+            key = (change.changeDate.weekday(), change.lessonNumber, change.classId)
+            previous = slots.get(key)
+            if change.changeType == 0:
+                # У отмены teacherId и subjectId пустые. Берём их из занятия.
+                if previous is not None:
+                    owner, name, _ = previous
+                    slots[key] = (owner, name, f"[strike dim]{name} (ОТМЕНЕН)[/strike dim]")
+            elif change.changeType in (1, 2):
+                name = subjects[change.subjectId]
+                label = f"[bold yellow]{name}[/bold yellow]"
+                if change.changeType == 1 and previous is not None:
+                    label = f"[strike dim]{previous[1]}[/strike dim] -> {label}"
+                slots[key] = (change.teacherId, name, label)
 
-        weeklySchedule = {i: [] for i in range(7)}
-
-        for item in schedules:
-            lessonNumber = item.lessonNumber
-            teacherId = item.teacherId
-            subject = getSubjectById(item.subjectId)
-            weeklySchedule[item.dayOfWeek].append([lessonNumber, subject, teacherId])
-
-    #Один запрос на единичные замены
-    endOfWeekDate = startOfWeekDate + datetime.timedelta(days=6)
-    changes = session.query(ChangeSchedule).filter(ChangeSchedule.classId == classId,
-                                                   ChangeSchedule.changeDate >= startOfWeekDate,
-                                                   ChangeSchedule.changeDate <= endOfWeekDate).order_by(ChangeSchedule.changeScheduleId.desc()).all()
-    for change in changes:
-        dayIndex = change.changeDate.weekday()
-        dayLessons = weeklySchedule[dayIndex]
-
-        if change.changeType == 2: #добавление
-            dayLessons.append([change.lessonNumber,  f"[bold yellow]{change.subject}[/bold yellow]", change.teacherId])
+    for (day, number, cid), (owner, _, label) in sorted(slots.items()):
+        if teacher_id is not None and owner != teacher_id:
             continue
+        week[day].append([number, label, cid if teacher_id is not None else owner])
+    return week
 
-        for idx, lesson in enumerate(dayLessons):
-            if lesson[0] == change.lessonNumber:
-                if change.changeType == 0: #отмена
-                    dayLessons[idx][1] = f"[strike dim]{lesson[1]} (ОТМЕНЕН)[/strike dim]"
 
-                elif change.changeType == 1: #замена
-                    dayLessons[idx][1] = f"[strike dim]{lesson[1]}[/strike dim] -> [bold yellow]{change.subject.subjectName}"
-                    dayLessons[idx][2] = change.teacherId
-                break
-
-    #Сортируем значения
-    for dayIndex in range(7):
-        weeklySchedule[dayIndex].sort(key=lambda x: x[0])
-
-    return weeklySchedule
+def getScheduleForClass(classId: int, startOfWeekDate) -> dict:
+    return _weekly_schedule(startOfWeekDate, class_id=classId)
 
 
 def getScheduleForTeacher(teacherId: int, startOfWeekDate) -> dict:
-    with Session() as session:
-
-
-
-        schedules = session.query(StandardSchedule).filter(StandardSchedule.teacherId == teacherId).order_by(
-            StandardSchedule.dayOfWeek.asc(),
-            StandardSchedule.lessonNumber.asc()).all()
-
-        weeklySchedule = {i: [] for i in range(7)}
-
-        for item in schedules:
-            lessonNumber = item.lessonNumber
-            classId = item.classId
-            subject = getSubjectById(item.subjectId)
-            weeklySchedule[item.dayOfWeek].append([lessonNumber, subject ,classId])
-
-    #Один запрос на единичные замены
-    endOfWeekDate = startOfWeekDate + datetime.timedelta(days=6)
-    changes = session.query(ChangeSchedule).filter(ChangeSchedule.teacherId == teacherId,
-                                                   ChangeSchedule.changeDate >= startOfWeekDate,
-                                                   ChangeSchedule.changeDate <= endOfWeekDate).order_by(ChangeSchedule.changeScheduleId.desc()).all()
-    for change in changes:
-        dayIndex = change.changeDate.weekday()
-        dayLessons = weeklySchedule[dayIndex]
-
-        if change.changeType == 2: #добавление
-            dayLessons.append([change.lessonNumber, f"[bold yellow]{change.subject}[/bold yellow]", change.classId])
-            continue
-
-        for idx, lesson in enumerate(dayLessons):
-            if lesson[0] == change.lessonNumber:
-                if change.changeType == 0: #отмена
-                    dayLessons[idx][1] = f"[strike dim]{lesson[1]} (ОТМЕНЕН)[/strike dim]"
-
-                elif change.changeType == 1: #замена
-                    dayLessons[idx][1] = f"[strike dim]{lesson[1]}[/strike dim] -> [bold yellow]{change.subject.subjectName}"
-                    dayLessons[idx][2] = change.classId
-                break
-
-    #Сортируем значения
-    for dayIndex in range(7):
-        weeklySchedule[dayIndex].sort(key=lambda x: x[0])
-
-    return weeklySchedule
-
+    return _weekly_schedule(startOfWeekDate, teacher_id=teacherId)
 
 def validateStandardSchedule(dayOfWeek:int, lessonNumber:int, className:str, teacherName:str, subjectName:str) -> tuple[bool, str]:
 
